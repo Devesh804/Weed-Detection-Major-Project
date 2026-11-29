@@ -1,0 +1,11 @@
+path: /content/yolo_data
+train: images/train
+val: images/val
+test: images/test
+names:
+  0: crop
+  1: kochia
+  2: horseweed
+  3: waterhemp
+  4: ragweed
+  5: redroot_pigweed

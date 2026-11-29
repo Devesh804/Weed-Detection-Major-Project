@@ -1,0 +1,72 @@
+import {
+  BatchDetectionResponse,
+  DetectionResponse,
+  InferenceMode,
+  MetricsOverviewResponse,
+  ModelStatusResponse,
+  SampleImageInfo,
+} from "./types";
+
+async function handleJson<T>(res: Response): Promise<T> {
+  if (!res.ok) {
+    let detail = `HTTP ${res.status}`;
+    try {
+      const data = await res.json();
+      detail = data.detail || detail;
+    } catch {
+      // ignore non-json error body
+    }
+    throw new Error(detail);
+  }
+  return res.json() as Promise<T>;
+}
+
+export async function fetchStatus(): Promise<ModelStatusResponse> {
+  const res = await fetch("/api/status");
+  return handleJson<ModelStatusResponse>(res);
+}
+
+export async function fetchSamples(): Promise<SampleImageInfo[]> {
+  const res = await fetch("/api/samples");
+  return handleJson<SampleImageInfo[]>(res);
+}
+
+export async function fetchMetrics(): Promise<MetricsOverviewResponse> {
+  const res = await fetch("/api/metrics");
+  return handleJson<MetricsOverviewResponse>(res);
+}
+
+export async function runDetection(params: {
+  file: Blob;
+  filename: string;
+  mode: InferenceMode;
+  conf: number;
+  iou: number;
+  cnnModel?: string | null;
+}): Promise<DetectionResponse> {
+  const form = new FormData();
+  form.append("file", params.file, params.filename);
+  form.append("mode", params.mode);
+  form.append("conf", String(params.conf));
+  form.append("iou", String(params.iou));
+  form.append("include_annotated", "false");
+  if (params.cnnModel) {
+    form.append("cnn_model", params.cnnModel);
+  }
+  const res = await fetch("/api/detect", { method: "POST", body: form });
+  return handleJson<DetectionResponse>(res);
+}
+
+export async function runBatchDetection(params: {
+  files: File[];
+  conf: number;
+  iou: number;
+}): Promise<BatchDetectionResponse> {
+  const form = new FormData();
+  params.files.forEach((f) => form.append("files", f, f.name));
+  form.append("conf", String(params.conf));
+  form.append("iou", String(params.iou));
+  form.append("include_annotated", "true");
+  const res = await fetch("/api/detect-batch", { method: "POST", body: form });
+  return handleJson<BatchDetectionResponse>(res);
+}

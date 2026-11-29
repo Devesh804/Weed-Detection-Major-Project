@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/api.ts","./src/constants.ts","./src/main.tsx","./src/types.ts","./src/components/batchview.tsx","./src/components/detectionoverlay.tsx","./src/components/evaluationview.tsx","./src/components/metricscharts.tsx","./src/components/workbenchview.tsx"],"version":"5.9.3"}
