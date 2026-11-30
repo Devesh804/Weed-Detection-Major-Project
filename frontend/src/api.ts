@@ -7,7 +7,7 @@ import {
   SampleImageInfo,
 } from "./types";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL;
+const API_BASE_URL = import.meta.env.VITE_API_URL || "https://weed-detection-major-project.onrender.com";
 
 async function handleJson<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -69,6 +69,9 @@ export async function runBatchDetection(params: {
   form.append("conf", String(params.conf));
   form.append("iou", String(params.iou));
   form.append("include_annotated", "true");
-  const res = await fetch(`${API_BASE_URL}/api/detect`, { method: "POST", body: form });
+  const res = await fetch(`${API_BASE_URL}/api/detect`, {
+    method: "POST",
+    body: form,
+});
   return handleJson<BatchDetectionResponse>(res);
 }
