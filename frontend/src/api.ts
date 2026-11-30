@@ -7,6 +7,8 @@ import {
   SampleImageInfo,
 } from "./types";
 
+const API_BASE_URL = import.meta.env.VITE_API_URL;
+
 async function handleJson<T>(res: Response): Promise<T> {
   if (!res.ok) {
     let detail = `HTTP ${res.status}`;
@@ -22,18 +24,18 @@ async function handleJson<T>(res: Response): Promise<T> {
 }
 
 export async function fetchStatus(): Promise<ModelStatusResponse> {
-  const res = await fetch("/api/status");
-  return handleJson<ModelStatusResponse>(res);
+    const res = await fetch(`${API_BASE_URL}/api/status`);
+    return handleJson<ModelStatusResponse>(res);
 }
 
 export async function fetchSamples(): Promise<SampleImageInfo[]> {
-  const res = await fetch("/api/samples");
-  return handleJson<SampleImageInfo[]>(res);
+    const res = await fetch(`${API_BASE_URL}/api/samples`);
+    return handleJson<SampleImageInfo[]>(res);
 }
 
 export async function fetchMetrics(): Promise<MetricsOverviewResponse> {
-  const res = await fetch("/api/metrics");
-  return handleJson<MetricsOverviewResponse>(res);
+    const res = await fetch(`${API_BASE_URL}/api/metrics`);
+    return handleJson<MetricsOverviewResponse>(res);
 }
 
 export async function runDetection(params: {
