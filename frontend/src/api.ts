@@ -69,6 +69,6 @@ export async function runBatchDetection(params: {
   form.append("conf", String(params.conf));
   form.append("iou", String(params.iou));
   form.append("include_annotated", "true");
-  const res = await fetch("/api/detect-batch", { method: "POST", body: form });
+  const res = await fetch(`${API_BASE_URL}/api/detect`, { method: "POST", body: form });
   return handleJson<BatchDetectionResponse>(res);
 }
