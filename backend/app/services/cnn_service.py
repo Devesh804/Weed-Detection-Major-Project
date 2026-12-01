@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.util
 import json
 import time
 from pathlib import Path
@@ -25,11 +26,7 @@ class CnnService:
         self.tf_available = self._check_tf()
 
     def _check_tf(self) -> bool:
-        try:
-            import tensorflow as _tf  # noqa: F401
-            return True
-        except Exception:
-            return False
+        return importlib.util.find_spec("tensorflow") is not None
 
     def _load_class_names(self) -> list[str]:
         path = self.cnn_dir / "class_names.json"

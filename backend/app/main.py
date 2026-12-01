@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
@@ -146,7 +147,9 @@ async def detect_single(
 
     if mode == "cnn":
         try:
-            preds, chosen_cnn, cnn_ms = cnn_service.predict_batch([image], model_name=cnn_model)
+            preds, chosen_cnn, cnn_ms = await run_in_threadpool(
+                cnn_service.predict_batch, [image], cnn_model
+            )
         except FileNotFoundError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         except ImportError as exc:
@@ -183,14 +186,18 @@ async def detect_single(
             annotated_image_base64=None,
         )
 
-    detections, yolo_ms = yolo_service.predict(image, conf=conf, iou=iou)
+    detections, yolo_ms = await run_in_threadpool(
+        yolo_service.predict, image, conf, iou
+    )
     total_ms = yolo_ms
     chosen_cnn: str | None = None
 
     if mode == "hybrid" and detections:
         crops = [crop_for_cnn(image, d.box) for d in detections]
         try:
-            cnn_preds, chosen_cnn, cnn_ms = cnn_service.predict_batch(crops, model_name=cnn_model)
+            cnn_preds, chosen_cnn, cnn_ms = await run_in_threadpool(
+                cnn_service.predict_batch, crops, cnn_model
+            )
             total_ms = round(yolo_ms + cnn_ms, 2)
             for det, pred in zip(detections, cnn_preds):
                 pred.agrees_with_yolo = pred.label == det.label
@@ -199,7 +206,11 @@ async def detect_single(
             raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     summary = compute_agronomy_summary(detections, w, h)
-    annotated = render_annotated_base64(image, detections) if include_annotated else None
+    annotated = (
+        await run_in_threadpool(render_annotated_base64, image, detections)
+        if include_annotated
+        else None
+    )
 
     return DetectionResponse(
         filename=file.filename or "upload.jpg",
@@ -235,9 +246,15 @@ async def detect_batch(
         raw = await f.read()
         image = _read_pil_image(raw, f.filename or "image.jpg")
         w, h = image.size
-        detections, ms = yolo_service.predict(image, conf=conf, iou=iou)
+        detections, ms = await run_in_threadpool(
+            yolo_service.predict, image, conf, iou
+        )
         summary = compute_agronomy_summary(detections, w, h)
-        annotated = render_annotated_base64(image, detections) if include_annotated else None
+        annotated = (
+            await run_in_threadpool(render_annotated_base64, image, detections)
+            if include_annotated
+            else None
+        )
 
         total_weeds += summary.weed_count
         total_crops += summary.crop_count

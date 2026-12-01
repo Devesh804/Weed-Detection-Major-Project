@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import io
+import os
 import time
 from pathlib import Path
 from typing import Any
@@ -10,6 +11,8 @@ from PIL import Image, ImageDraw, ImageFont
 import yaml
 
 from app.schemas import AgronomySummary, BoundingBox, DetectionItem
+
+DEFAULT_YOLO_IMGSZ = int(os.getenv("YOLO_IMGSZ", "640"))
 
 WEED_CLASSES = {"kochia", "horseweed", "waterhemp", "ragweed", "redroot_pigweed"}
 
@@ -155,7 +158,11 @@ class YoloService:
         if not self.model_path.exists():
             raise FileNotFoundError(f"YOLO weights not found at {self.model_path}")
         try:
+            import torch
             from ultralytics import YOLO
+
+            if not torch.cuda.is_available():
+                torch.set_num_threads(min(2, os.cpu_count() or 1))
 
             self.model = YOLO(str(self.model_path))
             return self.model
@@ -168,11 +175,12 @@ class YoloService:
         image: Image.Image,
         conf: float = 0.25,
         iou: float = 0.45,
-        imgsz: int = 1024,
+        imgsz: int | None = None,
     ) -> tuple[list[DetectionItem], float]:
         model = self.ensure_loaded()
+        target_imgsz = imgsz if imgsz is not None else DEFAULT_YOLO_IMGSZ
         t0 = time.perf_counter()
-        results = model.predict(image, imgsz=imgsz, conf=conf, iou=iou, verbose=False)
+        results = model.predict(image, imgsz=target_imgsz, conf=conf, iou=iou, verbose=False)
         elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
         w, h = image.size
