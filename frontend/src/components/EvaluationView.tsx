@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { BarChart3, CheckCircle2, Cpu, Database, Image as ImageIcon, Layers } from "lucide-react";
+import { resolveAssetUrl } from "../api";
 import { formatClassLabel } from "../constants";
 import { MetricsOverviewResponse } from "../types";
 import { PerClassApBarChart, TrainingCurveChart } from "./MetricsCharts";
@@ -307,7 +308,7 @@ export const EvaluationView: React.FC<{ metrics: MetricsOverviewResponse | null 
           {activePlot && (
             <div className="overflow-hidden rounded-xl border border-slate-200 bg-white p-2 dark:border-slate-800">
               <img
-                src={activePlot.url}
+                src={resolveAssetUrl(activePlot.url)}
                 alt={activePlot.title}
                 className="mx-auto max-h-96 w-full object-contain"
               />

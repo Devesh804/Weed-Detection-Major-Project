@@ -17,7 +17,7 @@ import {
   StopCircle,
   Upload,
 } from "lucide-react";
-import { runDetection } from "../api";
+import { resolveAssetUrl, runDetection } from "../api";
 import { CLASS_META, SEVERITY_STYLES, formatClassLabel } from "../constants";
 import {
   DetectionItem,
@@ -155,9 +155,9 @@ export const WorkbenchView: React.FC<WorkbenchViewProps> = ({
     stopCamera();
     setError(null);
     try {
-      const resp = await fetch(sample.url);
+      const resp = await fetch(resolveAssetUrl(sample.url));
       const blob = await resp.blob();
-      setPreviewUrl(sample.url);
+      setPreviewUrl(URL.createObjectURL(blob));
       setSourceBlob(blob);
       setSourceName(sample.filename);
       setImageDims({ w: sample.width, h: sample.height });
@@ -753,7 +753,7 @@ export const WorkbenchView: React.FC<WorkbenchViewProps> = ({
                     }`}
                   >
                     <img
-                      src={s.url}
+                      src={resolveAssetUrl(s.url)}
                       alt={s.filename}
                       className="h-16 w-full object-cover transition group-hover:scale-105"
                     />

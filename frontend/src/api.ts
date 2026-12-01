@@ -7,7 +7,17 @@ import {
   SampleImageInfo,
 } from "./types";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "https://weed-detection-major-project.onrender.com";
+export const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || "https://weed-detection-major-project.onrender.com"
+).replace(/\/+$/, "");
+
+export function resolveAssetUrl(path: string): string {
+  if (!path) return path;
+  if (/^https?:\/\//i.test(path) || path.startsWith("data:") || path.startsWith("blob:")) {
+    return path;
+  }
+  return `${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+}
 
 async function handleJson<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -24,18 +34,18 @@ async function handleJson<T>(res: Response): Promise<T> {
 }
 
 export async function fetchStatus(): Promise<ModelStatusResponse> {
-    const res = await fetch(`${API_BASE_URL}/api/status`);
-    return handleJson<ModelStatusResponse>(res);
+  const res = await fetch(`${API_BASE_URL}/api/status`);
+  return handleJson<ModelStatusResponse>(res);
 }
 
 export async function fetchSamples(): Promise<SampleImageInfo[]> {
-    const res = await fetch(`${API_BASE_URL}/api/samples`);
-    return handleJson<SampleImageInfo[]>(res);
+  const res = await fetch(`${API_BASE_URL}/api/samples`);
+  return handleJson<SampleImageInfo[]>(res);
 }
 
 export async function fetchMetrics(): Promise<MetricsOverviewResponse> {
-    const res = await fetch(`${API_BASE_URL}/api/metrics`);
-    return handleJson<MetricsOverviewResponse>(res);
+  const res = await fetch(`${API_BASE_URL}/api/metrics`);
+  return handleJson<MetricsOverviewResponse>(res);
 }
 
 export async function runDetection(params: {
@@ -55,7 +65,10 @@ export async function runDetection(params: {
   if (params.cnnModel) {
     form.append("cnn_model", params.cnnModel);
   }
-  const res = await fetch("/api/detect", { method: "POST", body: form });
+  const res = await fetch(`${API_BASE_URL}/api/detect`, {
+    method: "POST",
+    body: form,
+  });
   return handleJson<DetectionResponse>(res);
 }
 
@@ -69,9 +82,9 @@ export async function runBatchDetection(params: {
   form.append("conf", String(params.conf));
   form.append("iou", String(params.iou));
   form.append("include_annotated", "true");
-  const res = await fetch(`${API_BASE_URL}/api/detect`, {
+  const res = await fetch(`${API_BASE_URL}/api/detect-batch`, {
     method: "POST",
     body: form,
-});
+  });
   return handleJson<BatchDetectionResponse>(res);
 }
